@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كشف حساب الموردين - نايس باك</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Tahoma', 'Arial', sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    padding: 20px;
+    min-height: 100vh;
+  }
+  .toolbar {
+    max-width: 1200px;
+    margin: 0 auto 16px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .toolbar button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-save { background: #007bff; color: white; }
+  .btn-print { background: #6c757d; color: white; }
+  .btn-pdf { background: #28a745; color: white; }
+  .btn-export { background: #ffc107; color: #333; }
+  .btn-import { background: #fd7e14; color: white; }
+  .toolbar button:hover { opacity: 0.85; transform: translateY(-1px); }
+  .statement {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 12px;
+    padding: 40px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .header {
+    text-align: center;
+    padding-bottom: 20px;
+    border-bottom: 3px solid #1e3a8a;
+    margin-bottom: 24px;
+  }
+  .header h1 { color: #1e3a8a; font-size: 26px; margin-bottom: 8px; }
+  .header h2 { color: #2563eb; font-size: 20px; font-weight: 700; margin-bottom: 4px; letter-spacing: 1px; }
+  .header .sub { color: #666; font-size: 13px; }
+  .client-info {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .info-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .info-row label {
+    font-weight: 700;
+    color: #1e3a8a;
+    min-width: 140px;
+  }
+  .info-row input {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .info-row input.supplier-name {
+    font-weight: 700;
+    background: #fef3c7;
+    border-color: #f59e0b;
+  }
+  .summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .summary-box {
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    color: white;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+  }
+  .summary-box .label { font-size: 13px; font-weight: 600; margin-bottom: 10px; opacity: 0.95; }
+  .summary-box .value { font-size: 26px; font-weight: 800; direction: ltr; }
+  .box-charges { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .box-paid { background: linear-gradient(135deg, #10b981, #059669); }
+  .box-balance { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .box-balance.zero { background: linear-gradient(135deg, #6b7280, #4b5563); }
+  .box-balance.negative { background: linear-gradient(135deg, #10b981, #059669); }
+
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .breakdown-card {
+    background: #f8f9fa;
+    border: 2px solid #1e3a8a;
+    border-radius: 10px;
+    padding: 14px 18px;
+  }
+  .breakdown-card .bd-name {
+    font-size: 13px;
+    color: #1e3a8a;
+    font-weight: 700;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed #cbd5e1;
+    padding-bottom: 6px;
+  }
+  .breakdown-card .bd-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin: 4px 0;
+  }
+  .breakdown-card .bd-row .lbl { color: #475569; }
+  .breakdown-card .bd-row .val { font-weight: 700; direction: ltr; }
+  .bd-row.balance { border-top: 1px solid #cbd5e1; padding-top: 6px; margin-top: 6px; }
+  .bd-row.balance .val { color: #dc2626; font-size: 14px; }
+
+  .section { margin-bottom: 28px; }
+  .section-title {
+    background: linear-gradient(90deg, #1e3a8a, #2563eb);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 8px 8px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-title.gold { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .section-title.green { background: linear-gradient(90deg, #059669, #10b981); }
+  .add-btn {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.5);
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .add-btn:hover { background: rgba(255,255,255,0.3); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  th, td {
+    padding: 10px 6px;
+    text-align: center;
+    border: 1px solid #e0e0e0;
+    font-size: 13px;
+    overflow: hidden;
+  }
+  th { color: white; background: #1e3a8a; font-weight: 600; }
+  td input, td select {
+    width: 100%;
+    padding: 6px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 13px;
+    text-align: center;
+    font-family: inherit;
+    direction: ltr;
+  }
+  td input[type="text"] { unicode-bidi: plaintext; }
+  td select.supplier-tag { font-weight: 700; background: #fef3c7; }
+  .row-total { background: #fef3c7; font-weight: 700; color: #92400e; }
+  .row-num { background: #dbeafe; font-weight: 700; color: #1e3a8a; }
+  .remove-row {
+    background: #dc3545;
+    color: white;
+    border: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  tfoot td {
+    background: #1e3a8a;
+    color: white;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 12px 6px;
+  }
+  tfoot td.amount-total {
+    background: #f59e0b;
+    color: white;
+    font-size: 16px;
+  }
+  tfoot.payments td.amount-total { background: #10b981; }
+  
+  table.charges colgroup col:nth-child(1) { width: 4%; }
+  table.charges colgroup col:nth-child(2) { width: 12%; }
+  table.charges colgroup col:nth-child(3) { width: 9%; }
+  table.charges colgroup col:nth-child(4) { width: 10%; }
+  table.charges colgroup col:nth-child(5) { width: 11%; }
+  table.charges colgroup col:nth-child(6) { width: 10%; }
+  table.charges colgroup col:nth-child(7) { width: 10%; }
+  table.charges colgroup col:nth-child(8) { width: 11%; }
+  table.charges colgroup col:nth-child(9) { width: 9%; }
+  table.charges colgroup col:nth-child(10) { width: 4%; }
+  
+  table.payments colgroup col:nth-child(1) { width: 5%; }
+  table.payments colgroup col:nth-child(2) { width: 11%; }
+  table.payments colgroup col:nth-child(3) { width: 12%; }
+  table.payments colgroup col:nth-child(4) { width: 30%; }
+  table.payments colgroup col:nth-child(5) { width: 12%; }
+  table.payments colgroup col:nth-child(6) { width: 12%; }
+  table.payments colgroup col:nth-child(7) { width: 12%; }
+  table.payments colgroup col:nth-child(8) { width: 6%; }
+
+  .notes-section {
+    background: #f3f4f6;
+    border-right: 4px solid #1e3a8a;
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+  }
+  .notes-section h3 { color: #1e3a8a; font-size: 14px; margin-bottom: 8px; }
+  .notes-section ul { list-style: none; padding-right: 0; }
+  .notes-section li {
+    font-size: 12px;
+    color: #4b5563;
+    margin-bottom: 5px;
+    padding-right: 16px;
+    position: relative;
+  }
+  .notes-section li::before {
+    content: "•";
+    color: #1e3a8a;
+    font-weight: 800;
+    position: absolute;
+    right: 0;
+  }
+  .footer {
+    text-align: center;
+    color: #999;
+    font-size: 11px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e3a8a;
+    color: white;
+    padding: 12px 24px;
+    border-radius: 6px;
+    z-index: 2000;
+    opacity: 0;
+    transition: opacity 0.3s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .toast.show { opacity: 1; }
+  @media print {
+    body { background: white; padding: 0; }
+    .toolbar, .add-btn, .remove-row { display: none !important; }
+    .statement { box-shadow: none; max-width: 100%; padding: 20px; }
+    input, select { border: none !important; background: transparent !important; -webkit-appearance: none; appearance: none; }
+  }
+  @media (max-width: 768px) {
+    .summary, .breakdown { grid-template-columns: 1fr; }
+    .client-info { grid-template-columns: 1fr; }
+    .statement { padding: 20px; }
+    th, td { font-size: 11px; padding: 6px 3px; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-save" onclick="saveData()">💾 حفظ / Save</button>
+  <button class="btn-print" onclick="window.print()">🖨️ طباعة / Print</button>
+  <button class="btn-pdf" onclick="window.print()">⬇️ تنزيل PDF</button>
+  <button class="btn-export" onclick="exportData()">📤 تصدير / Export</button>
+  <button class="btn-import" onclick="document.getElementById('importFile').click()">📥 استيراد / Import</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+</div>
+
+<div class="statement">
+  <div class="header">
+    <h1>كشف حساب الموردين / Suppliers Statement</h1>
+    <h2>NICE PACK TRADING LLC</h2>
+    <p class="sub">DUBAI, UAE · 00971559552123</p>
+  </div>
+  <div class="client-info">
+    <div class="info-row"><label>المورد الأول / Supplier 1:</label><input type="text" class="supplier-name" id="supplier1Name" value="ابو جمال" oninput="updateSupplierTags(); scheduleAutoSave()"></div>
+    <div class="info-row"><label>المورد الثاني / Supplier 2:</label><input type="text" class="supplier-name" id="supplier2Name" value="ابراهيم" oninput="updateSupplierTags(); scheduleAutoSave()"></div>
+    <div class="info-row"><label>البضاعة / Goods:</label><input type="text" id="goods" value="فحم / Charcoal" oninput="scheduleAutoSave()"></div>
+    <div class="info-row"><label>بلد المنشأ / Origin:</label><input type="text" id="origin" value="NIGERIA — نيجيريا" oninput="scheduleAutoSave()"></div>
+    <div class="info-row"><label>تاريخ التقرير:</label><input type="date" id="reportDate" onchange="scheduleAutoSave()"></div>
+  </div>
+  <div class="summary">
+    <div class="summary-box box-charges"><div class="label">💼 إجمالي المشتريات / Total Purchases</div><div class="value">USD <span id="sumCharges">0.00</span></div></div>
+    <div class="summary-box box-paid"><div class="label">💰 المدفوعات / Total Paid</div><div class="value">USD <span id="sumPaid">0.00</span></div></div>
+    <div class="summary-box box-balance" id="balanceBox"><div class="label">⚖️ الرصيد / Balance</div><div class="value">USD <span id="sumBalance">0.00</span></div></div>
+  </div>
+  <div class="breakdown">
+    <div class="breakdown-card"><div class="bd-name" id="bdName1">المورد الأول</div><div class="bd-row"><span class="lbl">📦 مشتريات:</span><span class="val" id="bd1_charges">$0.00</span></div><div class="bd-row"><span class="lbl">💵 مدفوع:</span><span class="val" id="bd1_paid">$0.00</span></div><div class="bd-row balance"><span class="lbl">⚖️ رصيد:</span><span class="val" id="bd1_balance">$0.00</span></div></div>
+    <div class="breakdown-card"><div class="bd-name" id="bdName2">المورد الثاني</div><div class="bd-row"><span class="lbl">📦 مشتريات:</span><span class="val" id="bd2_charges">$0.00</span></div><div class="bd-row"><span class="lbl">💵 مدفوع:</span><span class="val" id="bd2_paid">$0.00</span></div><div class="bd-row balance"><span class="lbl">⚖️ رصيد:</span><span class="val" id="bd2_balance">$0.00</span></div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title gold"><span>📦 شحنات الكونترات / Container Shipments</span><button class="add-btn" onclick="addCharge()">+ إضافة شحنة</button></div>
+    <table class="charges">
+      <colgroup><col><col><col><col><col><col><col><col><col><col></colgroup>
+      <thead><tr><th>#</th><th>المورد</th><th>تاريخ الشحن</th><th>رقم الكونتر</th><th>ثمن البضاعة ($)</th><th>أجرة الشحن ($)</th><th>رسوم أخرى ($)</th><th>الإجمالي ($)</th><th>تاريخ الوصول</th><th></th></tr></thead>
+      <tbody id="chargesBody"></tbody>
+      <tfoot><tr><td colspan="4">الإجمالي / TOTAL</td><td id="totalGoods">$0.00</td><td id="totalFreight">$0.00</td><td id="totalLocal">$0.00</td><td class="amount-total" id="totalCharges">$0.00</td><td colspan="2"></td></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-title green"><span>💵 الدفعات للموردين / Payments to Suppliers</span><button class="add-btn" onclick="addPayment()">+ إضافة دفعة</button></div>
+    <table class="payments">
+      <colgroup><col><col><col><col><col><col><col><col></colgroup>
+      <thead><tr><th>#</th><th>التاريخ</th><th>المورد</th><th>البيان</th><th>المبلغ ($)</th><th>طريقة الدفع</th><th>الحالة</th><th></th></tr></thead>
+      <tbody id="paymentsBody"></tbody>
+      <tfoot class="payments"><tr><td colspan="4">إجمالي المدفوعات / TOTAL PAID</td><td class="amount-total" id="totalPayments">$0.00</td><td colspan="3"></td></tr></tfoot>
+    </table>
+  </div>
+  <div class="notes-section"><h3>📝 ملاحظات / Notes</h3><ul><li>اكتب اسم كل مورد بالأعلى مرة وحدة، ورح يظهر بكل صف اختيار</li><li>كل صف بجدول الشحنات أو الدفعات بتختار من أي مورد عبر عمود "المورد"</li><li>الإجمالي = ثمن البضاعة + أجرة الشحن + الرسوم الأخرى</li><li>صناديق "تفصيل المورد" بتطلعلك ميزان كل مورد على حدة</li><li>كل المبالغ بالدولار الأمريكي (USD)</li><li>الحسابات تتم تلقائياً عند تعديل أي رقم</li><li><strong style="color:#dc2626;">يتم الحفظ تلقائياً في متصفحك</strong> — استخدم زر التصدير لحفظ نسخة احتياطية</li></ul></div>
+  <div class="footer">NICE PACK TRADING LLC © 2026 — كل الحقوق محفوظة / All rights reserved</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // ================= دوال مساعدة =================
+  function toNum(val) {
+    if (val === null || val === undefined || val === '') return 0;
+    let s = String(val)
+      .replace(/[\u0660-\u0669]/g, d => String.fromCharCode(d.charCodeAt(0) - 0x0660 + 48))
+      .replace(/[\u06F0-\u06F9]/g, d => String.fromCharCode(d.charCodeAt(0) - 0x06F0 + 48))
+      .replace(/[^\d.\-]/g, '');
+    let n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function fmt(n) { return '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  
+  function s1Label() { return (document.getElementById('supplier1Name').value || 'المورد ١').trim(); }
+  function s2Label() { return (document.getElementById('supplier2Name').value || 'المورد ٢').trim(); }
+  function supplierOptions(selected) { return `<option value="1" ${selected==='1'?'selected':''}>${s1Label()}</option><option value="2" ${selected==='2'?'selected':''}>${s2Label()}</option>`; }
+  
+  function updateSupplierTags() {
+    document.querySelectorAll('select.supplier-tag').forEach(sel => { let cur = sel.value; sel.innerHTML = supplierOptions(cur); sel.value = cur || '1'; });
+    document.getElementById('bdName1').textContent = s1Label();
+    document.getElementById('bdName2').textContent = s2Label();
+    calculate();
+    scheduleAutoSave();
+  }
+
+  // ================= إدارة الصفوف =================
+  function addCharge(data) {
+    data = data || {};
+    let tbody = document.getElementById('chargesBody');
+    let row = document.createElement('tr');
+    row.innerHTML = `<td class="row-num">${tbody.rows.length+1}</td>
+      <td><select class="supplier-tag" onchange="calculate(); scheduleAutoSave()">${supplierOptions(data.supplier || '1')}</select></td>
+      <td><input type="text" placeholder="dd/mm/yyyy" value="${(data.date||'')}" oninput="calculate(); scheduleAutoSave()"></td>
+      <td><input type="text" placeholder="MRKU..." value="${(data.container||'')}" oninput="scheduleAutoSave()"></td>
+      <td><input type="text" inputmode="decimal" value="${data.goods || ''}" oninput="calculate(); scheduleAutoSave()"></td>
+      <td><input type="text" inputmode="decimal" value="${data.freight || ''}" oninput="calculate(); scheduleAutoSave()"></td>
+      <td><input type="text" inputmode="decimal" value="${data.local || ''}" oninput="calculate(); scheduleAutoSave()"></td>
+      <td class="row-total cell-total">$0.00</td>
+      <td><input type="text" placeholder="dd/mm/yyyy" value="${(data.arrival||'')}" oninput="scheduleAutoSave()"></td>
+      <td><button class="remove-row" onclick="removeRow(this, 'charge')">×</button></td>`;
+    tbody.appendChild(row);
+    renumber('chargesBody');
+    calculate();
+  }
+  function addPayment(data) {
+    data = data || {};
+    let tbody = document.getElementById('paymentsBody');
+    let row = document.createElement('tr');
+    row.innerHTML = `<td class="row-num">${tbody.rows.length+1}</td>
+      <td><input type="text" placeholder="dd/mm/yyyy" value="${(data.date||'')}" oninput="scheduleAutoSave()"></td>
+      <td><select class="supplier-tag" onchange="calculate(); scheduleAutoSave()">${supplierOptions(data.supplier || '1')}</select></td>
+      <td><input type="text" class="ar" value="${(data.desc||'')}" oninput="scheduleAutoSave()"></td>
+      <td><input type="text" inputmode="decimal" value="${data.amount || ''}" oninput="calculate(); scheduleAutoSave()"></td>
+      <td><select onchange="scheduleAutoSave()"><option ${(data.method||'')==='نقدي'?'selected':''}>نقدي / Cash</option><option ${(data.method||'')==='حوالة'?'selected':''}>حوالة / Transfer</option><option ${(data.method||'')==='بضاعة'?'selected':''}>بضاعة / Goods</option></select></td>
+      <td><select onchange="scheduleAutoSave()"><option value="received" ${(data.status||'received')==='received'?'selected':''}>✓ مدفوع</option><option value="pending" ${(data.status||'')==='pending'?'selected':''}>⏳ معلّق</option></select></td>
+      <td><button class="remove-row" onclick="removeRow(this, 'payment')">×</button></td>`;
+    tbody.appendChild(row);
+    renumber('paymentsBody');
+    calculate();
+  }
+  function removeRow(btn, type) {
+    btn.closest('tr').remove();
+    renumber(type === 'charge' ? 'chargesBody' : 'paymentsBody');
+    calculate();
+    scheduleAutoSave();
+  }
+  function renumber(tbodyId) {
+    document.querySelectorAll(`#${tbodyId} tr`).forEach((row, i) => { row.cells[0].textContent = i + 1; });
+  }
+
+  // ================= الحسابات =================
+  function calculate() {
+    let totalGoods = 0, totalFreight = 0, totalLocal = 0;
+    let s1Charges = 0, s2Charges = 0;
+    document.querySelectorAll('#chargesBody tr').forEach(row => {
+      let supplier = row.cells[1].querySelector('select').value;
+      let g = toNum(row.cells[4].querySelector('input').value);
+      let f = toNum(row.cells[5].querySelector('input').value);
+      let l = toNum(row.cells[6].querySelector('input').value);
+      let rowTotal = g + f + l;
+      row.querySelector('.cell-total').textContent = fmt(rowTotal);
+      totalGoods += g; totalFreight += f; totalLocal += l;
+      if (supplier === '2') s2Charges += rowTotal;
+      else s1Charges += rowTotal;
+    });
+    let totalCharges = totalGoods + totalFreight + totalLocal;
+    document.getElementById('totalGoods').textContent = fmt(totalGoods);
+    document.getElementById('totalFreight').textContent = fmt(totalFreight);
+    document.getElementById('totalLocal').textContent = fmt(totalLocal);
+    document.getElementById('totalCharges').textContent = fmt(totalCharges);
+    document.getElementById('sumCharges').innerText = totalCharges.toLocaleString('en-US', {minimumFractionDigits:2});
+
+    let totalPaid = 0, s1Paid = 0, s2Paid = 0;
+    document.querySelectorAll('#paymentsBody tr').forEach(row => {
+      let supplier = row.cells[2].querySelector('select').value;
+      let amount = toNum(row.cells[4].querySelector('input').value);
+      totalPaid += amount;
+      if (supplier === '2') s2Paid += amount;
+      else s1Paid += amount;
+    });
+    document.getElementById('totalPayments').textContent = fmt(totalPaid);
+    document.getElementById('sumPaid').innerText = totalPaid.toLocaleString('en-US', {minimumFractionDigits:2});
+    let balance = totalCharges - totalPaid;
+    document.getElementById('sumBalance').innerText = balance.toLocaleString('en-US', {minimumFractionDigits:2});
+    let balanceBox = document.getElementById('balanceBox');
+    balanceBox.classList.remove('zero', 'negative');
+    if (Math.abs(balance) < 0.01) balanceBox.classList.add('zero');
+    else if (balance < 0) balanceBox.classList.add('negative');
+    
+    document.getElementById('bd1_charges').innerHTML = fmt(s1Charges);
+    document.getElementById('bd1_paid').innerHTML = fmt(s1Paid);
+    let b1 = s1Charges - s1Paid;
+    document.getElementById('bd1_balance').innerHTML = fmt(b1);
+    document.getElementById('bd2_charges').innerHTML = fmt(s2Charges);
+    document.getElementById('bd2_paid').innerHTML = fmt(s2Paid);
+    let b2 = s2Charges - s2Paid;
+    document.getElementById('bd2_balance').innerHTML = fmt(b2);
+  }
+
+  // ================= حفظ واسترجاع البيانات =================
+  function getData() {
+    let charges = [];
+    document.querySelectorAll('#chargesBody tr').forEach(row => {
+      charges.push({
+        supplier: row.cells[1].querySelector('select').value,
+        date: row.cells[2].querySelector('input').value,
+        container: row.cells[3].querySelector('input').value,
+        goods: row.cells[4].querySelector('input').value,
+        freight: row.cells[5].querySelector('input').value,
+        local: row.cells[6].querySelector('input').value,
+        arrival: row.cells[8].querySelector('input').value
+      });
+    });
+    let payments = [];
+    document.querySelectorAll('#paymentsBody tr').forEach(row => {
+      payments.push({
+        date: row.cells[1].querySelector('input').value,
+        supplier: row.cells[2].querySelector('select').value,
+        desc: row.cells[3].querySelector('input').value,
+        amount: row.cells[4].querySelector('input').value,
+        method: row.cells[5].querySelector('select').value,
+        status: row.cells[6].querySelector('select').value
+      });
+    });
+    return {
+      supplier1Name: document.getElementById('supplier1Name').value,
+      supplier2Name: document.getElementById('supplier2Name').value,
+      goods: document.getElementById('goods').value,
+      origin: document.getElementById('origin').value,
+      reportDate: document.getElementById('reportDate').value,
+      charges, payments
+    };
+  }
+  function loadData(data) {
+    if (!data) return;
+    if (data.supplier1Name) document.getElementById('supplier1Name').value = data.supplier1Name;
+    if (data.supplier2Name) document.getElementById('supplier2Name').value = data.supplier2Name;
+    document.getElementById('goods').value = data.goods || 'فحم / Charcoal';
+    document.getElementById('origin').value = data.origin || 'NIGERIA — نيجيريا';
+    document.getElementById('reportDate').value = data.reportDate || new Date().toISOString().slice(0,10);
+    document.getElementById('chargesBody').innerHTML = '';
+    (data.charges || []).forEach(addCharge);
+    if (!data.charges || data.charges.length === 0) addCharge();
+    document.getElementById('paymentsBody').innerHTML = '';
+    (data.payments || []).forEach(addPayment);
+    if (!data.payments || data.payments.length === 0) addPayment();
+    updateSupplierTags();
+    calculate();
+  }
+
+  let autoSaveTimer = null;
+  function scheduleAutoSave() {
+    if (autoSaveTimer) clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => { saveToLocalOnly(); }, 800);
+  }
+  function saveToLocalOnly() {
+    localStorage.setItem('nicepack_suppliers_statement', JSON.stringify(getData()));
+  }
+  function saveData() {
+    saveToLocalOnly();
+    showToast('✓ تم الحفظ في المتصفح / Saved');
+  }
+  function exportData() {
+    let data = getData();
+    let blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `nicepack-suppliers-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('📤 تم التصدير / Exported');
+  }
+  function importData(event) {
+    let file = event.target.files[0];
+    if (!file) return;
+    let reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        loadData(JSON.parse(e.target.result));
+        showToast('📥 تم الاستيراد / Imported');
+        scheduleAutoSave();
+      } catch(err) { showToast('❌ خطأ في الملف / Invalid file'); }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+  function showToast(msg) {
+    let t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ================= بدء التشغيل =================
+  document.addEventListener('DOMContentLoaded', () => {
+    let stored = localStorage.getItem('nicepack_suppliers_statement');
+    if (stored) { try { loadData(JSON.parse(stored)); } catch(e) { loadData({}); } }
+    else { loadData({}); }
+    document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
+    // ربط أحداث الإدخال بالحفظ التلقائي
+    let inputs = document.querySelectorAll('input, select');
+    inputs.forEach(inp => inp.addEventListener('input', () => scheduleAutoSave()));
+  });
+</script>
+</body>
+</html>
